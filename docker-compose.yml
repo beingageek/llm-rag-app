@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  rag-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: llm-rag-api
+    ports:
+      - "8000:8000"
+    environment:
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+      - OLLAMA_MODEL=mistral
+      - API_PORT=8000
+      - API_RELOAD=False
+    volumes:
+      # Persist Chroma database across container restarts
+      - ./data/chroma_db:/app/data/chroma_db
+      # Persist uploaded PDFs
+      - ./data/uploads:/app/data/uploads
+    networks:
+      - rag-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+networks:
+  rag-network:
+    driver: bridge
